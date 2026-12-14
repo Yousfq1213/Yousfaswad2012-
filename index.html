@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171321"><title>دوست من پلاس</title>
+<style>
+:root{--bg:#100e18;--panel:#1b1726;--line:#393047;--text:#f4efff;--muted:#b7acc8;--accent:#9b75df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{padding:18px;background:#1b1726;border-bottom:1px solid var(--line);font-size:21px;font-weight:bold}
+header span{color:#c3a4ff}.wrap{max-width:850px;margin:auto;padding:16px}
+input,textarea,button{font:inherit;border-radius:11px;padding:11px;border:1px solid var(--line)}
+input,textarea{background:#15111e;color:white;width:100%;margin:6px 0}
+button{background:#7651b5;color:white;border:0;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.person{background:var(--panel);border:1px solid var(--line);padding:15px;border-radius:14px;cursor:pointer}
+.person b{display:block;margin-bottom:6px}.person small{color:var(--muted)}
+#chat{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:14px;padding:12px}
+#messages{height:42vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px}
+.msg{padding:10px;border-radius:12px;max-width:88%;white-space:pre-wrap;line-height:1.7}
+.user{align-self:flex-start;background:#453064}.assistant{align-self:flex-end;background:#292333}
+.note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:18px}
+</style></head>
+<body>
+<header>دوست من <span>پلاس</span></header>
+<main class="wrap">
+<h3>شخصیت‌ها</h3><div class="grid" id="people"></div>
+<section id="chat"><button onclick="back()">بازگشت</button><h3 id="title"></h3>
+<label>ویژگی‌ها و توضیحات شخصیت</label><textarea id="persona" rows="3" placeholder="اطلاعاتی را وارد کن که خودت از شخصیت می‌دانی..."></textarea>
+<div id="messages"></div><input id="message" placeholder="پیامت را بنویس..."><button onclick="send()">ارسال</button>
+</section>
+<p class="note">گفتگوها و توضیحات شخصیت در حافظهٔ همین مرورگر ذخیره می‌شوند. این برنامه شمارندهٔ انرژی یا خرید پیام ندارد. برای پاسخ واقعی هوش مصنوعی، سرور باید با تنظیمات امن API راه‌اندازی شود.</p>
+</main>
+<script>
+const names=["صالح کوچولایی","گوشی","آتنا","مهسا مونل","جیکوک","تارین","اما، سرباز زخمی","خلیل ابراهیم","جولیکا کوونین","مایک ویلر","امیلی","میوا","ساسکه اوچیها","اورانوس","سوزوکی","کانگ شی وو","ونزدی","لیلیث"];
+let current="", chats=JSON.parse(localStorage.dmpChats||"{}"), profiles=JSON.parse(localStorage.dmpProfiles||"{}");
+const $=id=>document.getElementById(id);
+$("people").innerHTML=names.map(n=>`<div class="person" onclick="openChat('${n.replace(/'/g,"\\'")}')"><b>${n}</b><small>شروع گفتگو</small></div>`).join("");
+function openChat(n){current=n;$("chat").style.display="block";$("title").textContent=n;$("persona").value=profiles[n]||"";render();$("chat").scrollIntoView({behavior:"smooth"});}
+function back(){$("chat").style.display="none";current="";}
+function render(){$("messages").innerHTML=(chats[current]||[]).map(m=>`<div class="msg ${m.role}">${esc(m.content)}</div>`).join("");$("messages").scrollTop=$("messages").scrollHeight;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+async function send(){
+ const v=$("message").value.trim();if(!v||!current)return;
+ profiles[current]=$("persona").value;localStorage.dmpProfiles=JSON.stringify(profiles);
+ chats[current]=chats[current]||[];chats[current].push({role:"user",content:v});$("message").value="";render();
+ try{
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({character:current,instructions:profiles[current],messages:chats[current]})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"خطا");
+  chats[current].push({role:"assistant",content:d.answer||"پاسخی دریافت نشد."});
+ }catch(e){chats[current].push({role:"assistant",content:"هنوز اتصال هوش مصنوعی فعال نیست: "+e.message});}
+ localStorage.dmpChats=JSON.stringify(chats);render();
+}
+</script></body></html>
