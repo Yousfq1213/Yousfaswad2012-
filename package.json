@@ -1,0 +1,12 @@
+{
+  "name": "doosteman-plus",
+  "version": "0.5.1",
+  "private": true,
+  "description": "Doosteman Plus - web app prototype",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
